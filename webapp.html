@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Squishy Swap</title>
+    <style>
+        :root {
+            --ink: #453f56;
+            --cream: #fffaf4;
+            --pink: #ff91b8;
+            --pink-dark: #e45d92;
+            --mint: #9adbc2;
+            --lavender: #c9b7ed;
+            --yellow: #ffd86b;
+            --line: #e9dfd3;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Trebuchet MS", Arial, sans-serif;
+            color: var(--ink);
+            background: linear-gradient(135deg, #fff0f5 0%, #fce4ec 100%);
+        }
+
+        button { font: inherit; }
+
+        .topbar {
+            height: 120px;
+            padding: 0 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, .92);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: Georgia, serif;
+            font-size: 34px;
+            font-weight: 700;
+        }
+
+        .brand-bubble {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--pink);
+            box-shadow: inset -5px -6px 0 rgba(178, 75, 121, .13);
+            font-size: 23px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .trades-count {
+            padding: 16px 24px;
+            border: 2px solid var(--line);
+            border-radius: 999px;
+            background: white;
+            font-size: 27px;
+            font-weight: 700;
+        }
+
+        .end-button {
+            border: 0;
+            border-radius: 999px;
+            padding: 18px 30px;
+            color: white;
+            background: var(--ink);
+            cursor: pointer;
+            font-size: 27px;
+            font-weight: 800;
+        }
+
+        main {
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 44px 44px 56px;
+        }
+
+        .game-heading {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            margin: 0;
+            font-family: Georgia, serif;
+            font-size: clamp(58px, 7vw, 88px);
+        }
+
+        .subtitle {
+            margin: 12px 0 0;
+            color: #81778d;
+            font-size: 23px;
+        }
+
+        .trade-status {
+            min-height: 24px;
+            margin: 0 0 4px;
+            font-size: 21px;
+            font-weight: 700;
+            color: var(--pink-dark);
+        }
+
+        .trade-table {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
+            align-items: stretch;
+            gap: 36px;
+        }
+
+        .trade-side {
+            min-height: 62vh;
+            padding: 42px;
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .82);
+            box-shadow: 0 16px 40px rgba(108, 82, 82, .08);
+        }
+
+        .side-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+
+        .side-header h2 {
+            margin: 0;
+            font-family: Georgia, serif;
+            font-size: 32px;
+        }
+
+        .side-header span {
+            color: #9b91a3;
+            font-size: 17px;
+        }
+
+        .squishy-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .squishy-card {
+            position: relative;
+            min-height: 250px;
+            display: grid;
+            place-items: center;
+            align-content: center;
+            gap: 12px;
+            border: 2px solid transparent;
+            border-radius: 22px;
+            background: var(--card-bg, #fff);
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+            transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+        }
+
+        .squishy-card:hover {
+            transform: translateY(-3px) rotate(-1deg);
+            box-shadow: 0 9px 18px rgba(79, 65, 94, .11);
+        }
+
+        .squishy-card.squishing {
+            transform: scale(1.12, .72) rotate(-2deg);
+            box-shadow: inset 0 16px 30px rgba(80, 60, 70, .2), 0 5px 12px rgba(79, 65, 94, .14);
+            filter: saturate(.86);
+        }
+
+        .squishy-card.releasing {
+            animation: squishy-release .34s cubic-bezier(.2, .8, .25, 1);
+        }
+
+        @keyframes squishy-release {
+            0% { transform: scale(1.12, .72) rotate(-2deg); }
+            55% { transform: scale(.94, 1.08) rotate(1deg); }
+            100% { transform: scale(1, 1) rotate(0); }
+        }
+
+        .squishy-card.selected {
+            border-color: var(--pink-dark);
+            box-shadow: 0 8px 20px rgba(228, 93, 146, .16);
+        }
+
+        .squishy-card.inventory-only {
+            min-height: 116px;
+        }
+
+        .emoji {
+            font-size: 104px;
+            line-height: 1;
+            filter: drop-shadow(0 6px 3px rgba(80, 60, 70, .11));
+        }
+
+        .squishy-name {
+            max-width: 220px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 19px;
+        }
+
+        .rarity {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 13px;
+            padding: 6px 9px;
+            border-radius: 999px;
+            background: rgba(255,255,255,.78);
+        }
+
+        .squishy-details {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px;
+            max-width: 150px;
+        }
+
+        .detail-pill {
+            padding: 5px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .75);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .swap-arrow {
+            width: 76px;
+            height: 76px;
+            display: grid;
+            place-items: center;
+            justify-self: center;
+            border-radius: 50%;
+            background: white;
+            border: 1px solid var(--line);
+            box-shadow: 0 12px 24px rgba(108, 82, 82, .12);
+            font-size: 48px;
+            color: var(--pink-dark);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .circle-button {
+            width: 58px;
+            height: 58px;
+            border: 0;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            font-size: 30px;
+            color: white;
+            box-shadow: 0 9px 18px rgba(69, 63, 86, .12);
+            transition: transform .15s ease;
+        }
+
+        .circle-button:hover { transform: scale(1.06); }
+        .decline { background: #f58aa7; }
+        .accept { background: #67bea0; }
+
+        .add-button {
+            height: 58px;
+            min-width: 190px;
+            border: 2px solid var(--ink);
+            border-radius: 999px;
+            background: white;
+            color: var(--ink);
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .add-button span {
+            display: inline-grid;
+            width: 28px;
+            height: 28px;
+            margin-right: 6px;
+            place-items: center;
+            border-radius: 50%;
+            background: var(--yellow);
+        }
+
+        .collection {
+            margin-top: 28px;
+            padding: 22px;
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .72);
+        }
+
+        .collection-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .collection-header h2 {
+            margin: 0;
+            font-family: Georgia, serif;
+            font-size: 21px;
+        }
+
+        .collection-header p {
+            margin: 0;
+            color: #81778d;
+            font-size: 13px;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 10px;
+        }
+
+        .inventory-grid .squishy-card,
+        .squishy-grid .empty-state {
+            min-height: 145px;
+        }
+
+        .empty-state {
+            display: grid;
+            place-items: center;
+            min-height: 300px;
+            padding: 20px;
+            text-align: center;
+            color: #8f8498;
+        }
+
+        .collection .empty-state {
+            grid-column: 1 / -1;
+            min-height: 100px;
+        }
+
+        .end-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: none;
+            place-items: center;
+            text-align: center;
+            background: rgba(255, 250, 244, .96);
+        }
+
+        .end-screen.open { display: grid; }
+
+        .end-card {
+            max-width: 430px;
+            padding: 36px;
+        }
+
+        .end-card .emoji { display: block; margin-bottom: 12px; }
+        .end-card h2 {
+            margin: 8px 0;
+            font-family: Georgia, serif;
+            font-size: 42px;
+        }
+
+        .end-card p { color: #81778d; }
+
+        .restart-button {
+            margin-top: 12px;
+            border: 0;
+            border-radius: 999px;
+            padding: 13px 22px;
+            background: var(--pink);
+            color: white;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width: 760px) {
+            .topbar { height: 84px; padding: 0 12px; }
+            .brand { font-size: 19px; }
+            .brand-bubble { width: 43px; height: 43px; }
+            .trades-count { display: none; }
+            .end-button { padding: 12px 16px; font-size: 17px; }
+            .top-actions { gap: 6px; }
+            main { padding: 20px 12px; }
+            .game-heading { align-items: start; }
+            h1 { font-size: clamp(40px, 10vw, 58px); }
+            .subtitle { font-size: 16px; }
+            .trade-status { text-align: right; max-width: 150px; }
+            .trade-table {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .swap-arrow {
+                width: 48px;
+                height: 48px;
+                font-size: 25px;
+                transform: rotate(90deg);
+                margin: -2px 0;
+            }
+            .trade-side { min-height: 280px; padding: 14px; }
+            .side-header h2 { font-size: 21px; }
+            .squishy-card { min-height: 168px; }
+            .inventory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .emoji { font-size: 44px; }
+            .collection { padding: 16px; }
+            .collection-header { align-items: start; flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="brand-bubble">🫧</span> Squishy Swap</div>
+        <div class="top-actions">
+            <div class="trades-count">Trades: <strong id="tradeCount">0</strong></div>
+            <button class="end-button" id="endButton">End game</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="game-heading">
+            <div>
+                <h1>Today’s trade</h1>
+                <p class="subtitle">Build a fair swap with your squishy collection.</p>
+            </div>
+            <p class="trade-status" id="tradeStatus">Choose what to trade</p>
+        </div>
+
+        <section class="trade-table" aria-label="Squishy trade">
+            <article class="trade-side">
+                <div class="side-header">
+                    <h2>Your offer</h2>
+                    <span id="playerCount">0 in collection</span>
+                </div>
+                <div class="squishy-grid" id="playerTrade"></div>
+            </article>
+
+            <div class="swap-arrow" aria-hidden="true">⇄</div>
+
+            <article class="trade-side">
+                <div class="side-header">
+                    <h2>Computer’s offer</h2>
+                    <span id="computerCount">0 in collection</span>
+                </div>
+                <div class="squishy-grid" id="computerTrade"></div>
+            </article>
+        </section>
+
+        <div class="controls">
+            <button class="circle-button decline" id="declineButton" aria-label="Decline trade" title="Decline trade">×</button>
+            <button class="add-button" id="addButton"><span>＋</span>Ask computer to add</button>
+            <button class="circle-button accept" id="acceptButton" aria-label="Accept trade" title="Accept trade">✓</button>
+        </div>
+
+        <section class="collection" aria-label="Your squishy collection">
+            <div class="collection-header">
+                <h2>Your collection</h2>
+                <p>Tap squishies to add or remove them from your offer.</p>
+            </div>
+            <div class="inventory-grid" id="playerCollection"></div>
+        </section>
+    </main>
+
+    <div class="end-screen" id="endScreen">
+        <div class="end-card">
+            <span class="emoji">🎁</span>
+            <h2>Trade session ended</h2>
+            <p id="endSummary">You made 0 trades.</p>
+            <button class="restart-button" id="restartButton">Play again</button>
+        </div>
+    </div>
+
+    <script>
+        const squishies = [
+            { id: "butter", name: "Butter Squishy", emoji: "🧈", color: "#fff1ad", rarity: "Sweet", type: "Food", feel: "Slow-rise" },
+            { id: "dumpling", name: "Dumpling", emoji: "🥟", color: "#f7dfc1", rarity: "Tasty", type: "Food", feel: "Sugar-filled" },
+            { id: "strawberry", name: "Slow-Rise Strawberry", emoji: "🍓", color: "#ffc6cf", rarity: "Popular", type: "Fruit", feel: "Slow-rise" },
+            { id: "cat", name: "Cozy Cat", emoji: "🐱", color: "#e8d7c8", rarity: "Classic", type: "Animal", feel: "Foam-filled" },
+            { id: "avocado", name: "Avocado", emoji: "🥑", color: "#badba5", rarity: "Fresh", type: "Fruit", feel: "Foam-filled" },
+            { id: "mochi", name: "Mochi", emoji: "🍡", color: "#e0c9f2", rarity: "Soft", type: "Dessert", feel: "Slow-rise" },
+            { id: "bunny", name: "Velvet Bunny", emoji: "🐰", color: "#f0cbe0", rarity: "Rare", type: "Animal", feel: "Sugar-filled" },
+            { id: "panda", name: "Panda Bao", emoji: "🐼", color: "#d9e2df", rarity: "Cute", type: "Dessert", feel: "Foam-filled" },
+            { id: "toast", name: "Happy Toast", emoji: "🍞", color: "#edc88c", rarity: "Cozy", type: "Food", feel: "Slow-rise" },
+            { id: "bear", name: "Honey Bear", emoji: "🧸", color: "#dcb58e", rarity: "Classic", type: "Animal", feel: "Sugar-filled" },
+            { id: "cake", name: "Strawberry Cake", emoji: "🍰", color: "#f8b9d0", rarity: "Sweet", type: "Dessert", feel: "Foam-filled" },
+            { id: "melon", name: "Melon Pan", emoji: "🍈", color: "#d9eaaa", rarity: "Fresh", type: "Food", feel: "Slow-rise" }
+        ];
+
+        let playerInventory = [];
+        let computerInventory = [];
+        let playerTrade = [];
+        let computerTrade = [];
+        let tradeCount = 0;
+        let renderTimer = null;
+        function uniqueItems(count, source = squishies) {
+            const pool = [...source];
+            const picked = [];
+            while (picked.length < count && pool.length) {
+                const index = Math.floor(Math.random() * pool.length);
+                picked.push(pool.splice(index, 1)[0]);
+            }
+            return picked;
+        }
+
+        function resetGame() {
+            playerInventory = uniqueItems(5);
+            computerInventory = uniqueItems(5, squishies.filter(item => !playerInventory.includes(item)));
+            playerTrade = [];
+            computerTrade = [];
+            tradeCount = 0;
+            document.getElementById("tradeCount").textContent = "0";
+            document.getElementById("tradeStatus").textContent = "Choose squishies for your offer";
+            document.getElementById("endScreen").classList.remove("open");
+            render();
+        }
+
+        function cardMarkup(item, side, isTrade) {
+            const selected = isTrade ? "selected" : "";
+            return `
+                <button class="squishy-card ${selected}" data-id="${item.id}" data-side="${side}" style="--card-bg:${item.color}" aria-label="${item.name}" ${side === "player" ? `aria-pressed="${isTrade}"` : ""}>
+                    <span class="rarity">${item.rarity}</span>
+                    <span class="emoji">${item.emoji}</span>
+                    <span class="squishy-name">${item.name}</span>
+                    <span class="squishy-details">
+                        <span class="detail-pill">${item.type}</span>
+                        <span class="detail-pill">${item.feel}</span>
+                    </span>
+                </button>`;
+        }
+
+        function render() {
+            clearTimeout(renderTimer);
+            renderTimer = null;
+            const playerGrid = document.getElementById("playerTrade");
+            const computerGrid = document.getElementById("computerTrade");
+            const collectionGrid = document.getElementById("playerCollection");
+            playerGrid.innerHTML = playerTrade.length
+                ? playerTrade.map(item => cardMarkup(item, "player", true)).join("")
+                : '<div class="empty-state">Your offer is empty.<br>Choose squishies from your collection below.</div>';
+            computerGrid.innerHTML = computerTrade.length
+                ? computerTrade.map(item => cardMarkup(item, "computer", true)).join("")
+                : '<div class="empty-state">The computer has not added any squishies yet.<br>Use “Ask computer to add” to request an item.</div>';
+            collectionGrid.innerHTML = playerInventory.length
+                ? playerInventory.map(item => cardMarkup(item, "player", playerTrade.some(traded => traded.id === item.id))).join("")
+                : '<div class="empty-state">Your collection is empty.</div>';
+            document.getElementById("playerCount").textContent = `${playerInventory.length} in collection`;
+            document.getElementById("computerCount").textContent = `${computerInventory.length} in collection`;
+            const playerCards = playerGrid.querySelectorAll(".squishy-card");
+            const computerCards = computerGrid.querySelectorAll(".squishy-card");
+            const collectionCards = collectionGrid.querySelectorAll(".squishy-card");
+            [...playerCards, ...computerCards, ...collectionCards].forEach(attachSquishyPress);
+            playerCards.forEach(card => {
+                card.addEventListener("click", () => togglePlayerTrade(card.dataset.id));
+            });
+            collectionCards.forEach(card => {
+                card.classList.add("inventory-only");
+                card.addEventListener("click", () => togglePlayerTrade(card.dataset.id));
+            });
+        }
+
+        function attachSquishyPress(card) {
+            let releaseTimer;
+            const release = () => {
+                card.classList.remove("squishing");
+                card.classList.add("releasing");
+                clearTimeout(releaseTimer);
+                releaseTimer = setTimeout(() => card.classList.remove("releasing"), 360);
+            };
+
+            card.addEventListener("pointerdown", () => {
+                clearTimeout(releaseTimer);
+                card.classList.remove("releasing");
+                card.classList.add("squishing");
+            });
+            card.addEventListener("pointerup", release);
+            card.addEventListener("pointercancel", release);
+            card.addEventListener("pointerleave", event => {
+                if (event.buttons) release();
+            });
+            card.addEventListener("click", event => {
+                if (event.detail === 0) {
+                    card.classList.add("squishing");
+                    setTimeout(release, 100);
+                }
+            });
+        }
+
+        function togglePlayerTrade(id) {
+            const item = playerInventory.find(candidate => candidate.id === id);
+            if (!item) return;
+            if (playerTrade.some(candidate => candidate.id === id)) {
+                playerTrade = playerTrade.filter(candidate => candidate.id !== id);
+            } else {
+                playerTrade = [...playerTrade, item];
+            }
+            document.getElementById("tradeStatus").textContent = playerTrade.length
+                ? "Your offer is ready — request a computer squishy or accept"
+                : "Choose squishies for your offer";
+            document.querySelectorAll(".squishy-card").forEach(card => {
+                if (card.dataset.id === id) {
+                    const selected = playerTrade.some(candidate => candidate.id === id);
+                    card.classList.toggle("selected", selected);
+                    card.setAttribute("aria-pressed", String(selected));
+                }
+            });
+            clearTimeout(renderTimer);
+            renderTimer = setTimeout(render, 360);
+        }
+
+        function requestComputerAdd() {
+            const availableItems = computerInventory.filter(item => !computerTrade.some(traded => traded.id === item.id));
+            if (!availableItems.length) {
+                document.getElementById("tradeStatus").textContent = "The computer has no more squishies to add";
+                return;
+            }
+
+            const itemValue = item => ({ Rare: 3, Popular: 2, Sweet: 2, Tasty: 2, Cute: 2 }[item.rarity] || 1);
+            const playerValue = playerTrade.reduce((sum, item) => sum + itemValue(item), 0);
+            const refusalChance = Math.max(.15, Math.min(.7, .5 - playerValue * .07));
+            if (Math.random() < refusalChance) {
+                document.getElementById("tradeStatus").textContent = "The computer said no to adding another squishy";
+                return;
+            }
+
+            const item = availableItems[Math.floor(Math.random() * availableItems.length)];
+            computerTrade = [...computerTrade, item];
+            document.getElementById("tradeStatus").textContent = `The computer added ${item.name} to its offer`;
+            render();
+        }
+
+        function acceptTrade() {
+            if (!playerTrade.length || !computerTrade.length) {
+                document.getElementById("tradeStatus").textContent = "Add items from both sides";
+                return;
+            }
+
+            const itemValue = item => ({ Rare: 3, Popular: 2, Sweet: 2, Tasty: 2, Cute: 2, Fresh: 1, Soft: 1, Cozy: 1, Classic: 1 }[item.rarity] || 1);
+            const playerValue = playerTrade.reduce((sum, item) => sum + itemValue(item), 0);
+            const computerValue = computerTrade.reduce((sum, item) => sum + itemValue(item), 0);
+            const unfairness = computerValue - playerValue;
+            const declineChance = unfairness >= 2 ? 1 : unfairness === 1 ? .75 : unfairness === 0 ? .2 : .08;
+            const computerDeclines = Math.random() < declineChance;
+
+            if (computerDeclines) {
+                document.getElementById("tradeStatus").textContent = "Computer declined — the offer was not to their liking";
+                return;
+            }
+
+            playerTrade.forEach(item => {
+                computerInventory.push(item);
+                playerInventory = playerInventory.filter(candidate => candidate.id !== item.id);
+            });
+            computerTrade.forEach(item => {
+                playerInventory.push(item);
+                computerInventory = computerInventory.filter(candidate => candidate.id !== item.id);
+            });
+            tradeCount++;
+            document.getElementById("tradeCount").textContent = tradeCount;
+            document.getElementById("tradeStatus").textContent = "Trade complete! ✨";
+
+            playerTrade = [];
+            computerTrade = [];
+            render();
+        }
+
+        function declineTrade() {
+            playerTrade = [];
+            computerTrade = [];
+            document.getElementById("tradeStatus").textContent = "Trade cleared — choose squishies for a new offer";
+            render();
+        }
+
+        document.getElementById("addButton").addEventListener("click", requestComputerAdd);
+        document.getElementById("acceptButton").addEventListener("click", acceptTrade);
+        document.getElementById("declineButton").addEventListener("click", declineTrade);
+        document.getElementById("endButton").addEventListener("click", () => {
+            document.getElementById("endSummary").textContent = `You made ${tradeCount} trade${tradeCount === 1 ? "" : "s"} and collected ${playerInventory.length} squishies.`;
+            document.getElementById("endScreen").classList.add("open");
+        });
+        document.getElementById("restartButton").addEventListener("click", resetGame);
+
+        resetGame();
+    </script>
+</body>
+</html>
